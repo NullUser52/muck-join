@@ -22,13 +22,15 @@
 <main>
   <h1>Muck のルームに参加</h1>
   <div id="ok" hidden>
-    <p>Steam を開いて Muck を起動し、ルームに参加します。</p>
-    <p><a id="join" class="btn" href="#">Steam で参加する</a></p>
+    <p>Steam を開いて、ルームに参加します。</p>
+    <p><a id="join" class="btn" href="#">ルームに参加する</a></p>
     <ol>
-      <li>ブラウザが「Steam を開きますか？」と聞いてきたら、許可してください。</li>
-      <li>Muck が起動していない場合は、起動してタイトル画面が出たあと、自動でルームに入ります（参加用の Mod が必要です）。</li>
+      <li>ブラウザが「Steam を開きますか？」と聞いてきたら、許可してください（「常に許可」にすると次から聞かれません）。</li>
+      <li><b>Muck を起動していた場合</b>：そのままルームに入ります。</li>
+      <li><b>Muck を起動していなかった場合</b>：Muck が起動します。タイトル画面が出たら、このページに戻って<b>「ルームに参加する」をもう一度押してください</b>。</li>
       <li>うまく入れないときは、Muck の「Join」にルーム ID <span id="lobby" class="id"></span> を入力してください。</li>
     </ol>
+    <p><small>参加用の Mod（JoinLink）を入れている人は、Muck が起動していなくても、1回押すだけで自動で入ります。</small></p>
   </div>
   <p id="ng" class="err" hidden>リンクが正しくありません。Discord に投稿された URL をそのまま開いてください。</p>
   <small>このページは何も保存しません。ルーム ID はブラウザの中だけで読み取ります。</small>
