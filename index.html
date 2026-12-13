@@ -8,20 +8,26 @@
 <style>
   body { font-family: system-ui, "Yu Gothic UI", sans-serif; background: #1e1f22; color: #e6e6e6;
          display: flex; justify-content: center; padding: 48px 16px; margin: 0; }
-  main { max-width: 480px; width: 100%; }
+  main { max-width: 520px; width: 100%; }
   h1 { font-size: 1.4rem; margin: 0 0 16px; }
-  .btn { display: inline-block; background: #5865f2; color: #fff; text-decoration: none;
-         padding: 12px 20px; border-radius: 6px; font-weight: bold; }
+  .btn { display: inline-block; background: #5865f2; color: #fff; text-decoration: none; border: 0;
+         padding: 12px 20px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+  .btn:disabled { background: #4e5058; cursor: default; }
   .id { font-family: ui-monospace, Consolas, monospace; background: #2b2d31; padding: 2px 6px; border-radius: 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 1rem; border-radius: 6px;
+          border: 1px solid #4e5058; background: #2b2d31; color: #e6e6e6; font-family: ui-monospace, Consolas, monospace; }
+  pre { background: #2b2d31; padding: 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
   ol { line-height: 1.7; padding-left: 1.2em; }
   .err { color: #f38b8b; }
+  .done { color: #7fd88f; margin-left: 8px; }
   small { color: #a0a0a0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Muck のルームに参加</h1>
-  <div id="ok" hidden>
+  <!-- 参加する人：URL の # 以降にルーム ID がある -->
+  <section id="join-view" hidden>
+    <h1>Muck のルームに参加</h1>
     <p>Steam を開いて、ルームに参加します。</p>
     <p><a id="join" class="btn" href="#">ルームに参加する</a></p>
     <ol>
@@ -31,24 +37,77 @@
       <li>うまく入れないときは、Muck の「Join」にルーム ID <span id="lobby" class="id"></span> を入力してください。</li>
     </ol>
     <p><small>参加用の Mod（JoinLink）を入れている人は、Muck が起動していなくても、1回押すだけで自動で入ります。</small></p>
-  </div>
+  </section>
+
+  <!-- ホストする人：# 以降がないときは、URL を作る画面 -->
+  <section id="make-view" hidden>
+    <h1>Muck の参加用 URL を作る</h1>
+    <ol>
+      <li>Muck でルームを作り、ロビー画面でルーム ID をコピーする</li>
+      <li>下の欄に貼る</li>
+      <li>「メッセージをコピー」を押して、Discord に貼る</li>
+    </ol>
+    <p><input id="room" inputmode="numeric" autocomplete="off" placeholder="ルーム ID を貼る（数字）"></p>
+    <p id="room-err" class="err" hidden>ルーム ID は数字です。ロビー画面でコピーした数字を貼ってください。</p>
+    <pre id="message">（ルーム ID を貼ると、ここに Discord に貼るメッセージが出ます）</pre>
+    <p>
+      <button id="copy" class="btn" disabled>メッセージをコピー</button>
+      <span id="copied" class="done" hidden>コピーしました</span>
+    </p>
+  </section>
+
   <p id="ng" class="err" hidden>リンクが正しくありません。Discord に投稿された URL をそのまま開いてください。</p>
-  <small>このページは何も保存しません。ルーム ID はブラウザの中だけで読み取ります。</small>
+  <small>このページは何も保存しません。ルーム ID はブラウザの中だけで扱います。</small>
 </main>
 <script>
   (function () {
     var APP_ID = "1625450"; // Muck
-    var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+    var PAGE = location.origin + location.pathname;
+    var isId = function (s) { return /^\d{5,20}$/.test(s); };
+    var hash = location.hash.replace(/^#/, "");
+
+    // ---- ホストする人：URL を作る ----
+    if (!hash) {
+      document.getElementById("make-view").hidden = false;
+      var room = document.getElementById("room");
+      var msg = document.getElementById("message");
+      var copy = document.getElementById("copy");
+      var err = document.getElementById("room-err");
+      var copied = document.getElementById("copied");
+      var text = "";
+      room.addEventListener("input", function () {
+        var id = room.value.replace(/\D/g, ""); // 空白などが混ざっていても数字だけ取り出す
+        copied.hidden = true;
+        if (!isId(id)) {
+          err.hidden = room.value.trim() === ""; // 空のときはエラーを出さない
+          copy.disabled = true;
+          msg.textContent = "（ルーム ID を貼ると、ここに Discord に貼るメッセージが出ます）";
+          return;
+        }
+        err.hidden = true;
+        text = "Muck のルームを作りました\n参加する → " + PAGE + "#lobby=" + id + "\nルーム ID: `" + id + "`";
+        msg.textContent = text;
+        copy.disabled = false;
+      });
+      copy.addEventListener("click", function () {
+        navigator.clipboard.writeText(text).then(function () { copied.hidden = false; });
+      });
+      room.focus();
+      return;
+    }
+
+    // ---- 参加する人：Steam に渡す ----
+    var params = new URLSearchParams(hash);
     var lobby = params.get("lobby") || "";
     var host = params.get("host") || "";
-    if (!/^\d{1,20}$/.test(lobby) || (host && !/^\d{1,20}$/.test(host))) {
+    if (!isId(lobby) || (host && !isId(host))) {
       document.getElementById("ng").hidden = false;
       return;
     }
     var url = "steam://joinlobby/" + APP_ID + "/" + lobby + (host ? "/" + host : "");
     document.getElementById("join").href = url;
     document.getElementById("lobby").textContent = lobby;
-    document.getElementById("ok").hidden = false;
+    document.getElementById("join-view").hidden = false;
     location.href = url; // 開いたらすぐ Steam に渡す（失敗してもボタンから押せる）
   })();
 </script>
