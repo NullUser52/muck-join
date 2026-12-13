@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Muck のルームに参加</title>
+<style>
+  body { font-family: system-ui, "Yu Gothic UI", sans-serif; background: #1e1f22; color: #e6e6e6;
+         display: flex; justify-content: center; padding: 48px 16px; margin: 0; }
+  main { max-width: 480px; width: 100%; }
+  h1 { font-size: 1.4rem; margin: 0 0 16px; }
+  .btn { display: inline-block; background: #5865f2; color: #fff; text-decoration: none;
+         padding: 12px 20px; border-radius: 6px; font-weight: bold; }
+  .id { font-family: ui-monospace, Consolas, monospace; background: #2b2d31; padding: 2px 6px; border-radius: 4px; }
+  ol { line-height: 1.7; padding-left: 1.2em; }
+  .err { color: #f38b8b; }
+  small { color: #a0a0a0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Muck のルームに参加</h1>
+  <div id="ok" hidden>
+    <p>Steam を開いて Muck を起動し、ルームに参加します。</p>
+    <p><a id="join" class="btn" href="#">Steam で参加する</a></p>
+    <ol>
+      <li>ブラウザが「Steam を開きますか？」と聞いてきたら、許可してください。</li>
+      <li>Muck が起動していない場合は、起動してタイトル画面が出たあと、自動でルームに入ります（参加用の Mod が必要です）。</li>
+      <li>うまく入れないときは、Muck の「Join」にルーム ID <span id="lobby" class="id"></span> を入力してください。</li>
+    </ol>
+  </div>
+  <p id="ng" class="err" hidden>リンクが正しくありません。Discord に投稿された URL をそのまま開いてください。</p>
+  <small>このページは何も保存しません。ルーム ID はブラウザの中だけで読み取ります。</small>
+</main>
+<script>
+  (function () {
+    var APP_ID = "1625450"; // Muck
+    var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+    var lobby = params.get("lobby") || "";
+    var host = params.get("host") || "";
+    if (!/^\d{1,20}$/.test(lobby) || (host && !/^\d{1,20}$/.test(host))) {
+      document.getElementById("ng").hidden = false;
+      return;
+    }
+    var url = "steam://joinlobby/" + APP_ID + "/" + lobby + (host ? "/" + host : "");
+    document.getElementById("join").href = url;
+    document.getElementById("lobby").textContent = lobby;
+    document.getElementById("ok").hidden = false;
+    location.href = url; // 開いたらすぐ Steam に渡す（失敗してもボタンから押せる）
+  })();
+</script>
+</body>
+</html>
